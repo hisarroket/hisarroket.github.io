@@ -997,3 +997,52 @@
 
   olc();
 })();
+
+/* Telefon menüsü (900 px ve altı): ☰ düğmesi tüm sekmeleri açar. index.html ve magaza.html ortak kullanır. */
+(() => {
+  const ust = document.querySelector('header.top');
+  const nav = ust && ust.querySelector('nav');
+  const araclar = ust && ust.querySelector('.tools');
+  if (!nav || !araclar) return;
+
+  const stil = document.createElement('style');
+  stil.textContent = `
+    .top .tools .hrt-menu-dugme { display: none; }
+    @media (max-width: 900px) {
+      .top .tools { align-items: center; margin-left: auto; }
+      .top .tools .hrt-menu-dugme { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 40px; padding: 0; }
+      .top .tools .store-pill { display: none; }
+      .top.hrt-menu-acik { transform: none; }
+      .top.hrt-menu-acik nav { display: flex; flex-direction: column; gap: 0; position: absolute; top: 100%; left: 0; right: 0; margin: 0; padding: 6px 0 10px;
+        max-height: calc(100vh - 100px); overflow-y: auto; background: #0a1230; border-bottom: 1px solid var(--line); box-shadow: 0 18px 30px rgba(0,0,0,0.35); }
+      :root[data-theme="light"] .top.hrt-menu-acik nav { background: #f2f8ff; }
+      .top.hrt-menu-acik nav a { padding: 13px 24px; font-size: 1.05rem; color: var(--ink); }
+    }`;
+  document.head.appendChild(stil);
+
+  const ikon = yol => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="${yol}"/></svg>`;
+  const dugme = document.createElement('button');
+  dugme.type = 'button';
+  dugme.className = 'pill hrt-menu-dugme';
+  nav.id = nav.id || 'hrt-menu';
+  dugme.setAttribute('aria-controls', nav.id);
+
+  let acilisKonumu = 0;
+  const acikMi = () => ust.classList.contains('hrt-menu-acik');
+  const ayarla = acik => {
+    ust.classList.toggle('hrt-menu-acik', acik);
+    dugme.setAttribute('aria-expanded', String(acik));
+    dugme.setAttribute('aria-label', acik ? 'Close menu' : 'Menu');
+    dugme.innerHTML = ikon(acik ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16');
+    if (acik) acilisKonumu = window.scrollY;
+  };
+  ayarla(false);
+  araclar.appendChild(dugme);
+
+  dugme.addEventListener('click', e => { e.stopPropagation(); ayarla(!acikMi()); });
+  nav.addEventListener('click', e => { if (e.target.closest('a')) ayarla(false); });
+  document.addEventListener('click', e => { if (acikMi() && !ust.contains(e.target)) ayarla(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && acikMi()) ayarla(false); });
+  window.addEventListener('scroll', () => { if (acikMi() && Math.abs(window.scrollY - acilisKonumu) > 60) ayarla(false); }, { passive: true });
+  window.matchMedia('(min-width: 901px)').addEventListener('change', e => { if (e.matches) ayarla(false); });
+})();
